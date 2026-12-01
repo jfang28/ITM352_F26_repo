@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <title>Welcome to the Quiz</title>
+
+</head>
+
+<body>
+
+    <h1>Welcome to the Quiz!</h1>
+
+    <a href="{{ url_for('category_selection') }}">Start Quiz</a>
+
+    <h2>Most Recent Scores</h2>
+    <ul>
+        {% for category in categories %}
+            <li>
+                {{ category }}:
+                {% if category in category_scores %}
+                    {{ category_scores[category] }} out of {{ category_question_counts[category] }}
+                {% else %}
+                    No score yet
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+</body>
+
+</html>
