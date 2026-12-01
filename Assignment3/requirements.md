@@ -84,3 +84,8 @@
 - Use clear route, function, template, and variable names.
 - Follow consistent formatting and project structure.
 - Avoid duplicating quiz logic across routes and templates.
+
+## Data Files and Running the Application
+- `questions.json` stores Geography, Mathematics, Astronomy, Chemistry, and Physics questions. Each question has a `question` string, an `options` array of letter-and-answer strings, an `answer` letter, and a `hint` array.
+- `scores.json` stores the most recent score for each category as a JSON object mapping category names to numeric scores. Flask reads it for the welcome page and updates it when a quiz result is displayed.
+- Install Flask with `pip install Flask`. From the `Assignment3` directory, run `python A3.py` to start the application.

@@ -1,12 +1,30 @@
+import json
+from pathlib import Path
+
 from flask import Flask, redirect, render_template, request, session, url_for
 
-try:
-    from .questions import questions
-except ImportError:
-    from questions import questions
+DATA_DIR = Path(__file__).resolve().parent
+QUESTION_FILE = DATA_DIR / "questions.json"
+SCORE_FILE = DATA_DIR / "scores.json"
+
+with QUESTION_FILE.open(encoding="utf-8") as question_file:
+    questions = json.load(question_file)
 
 app = Flask(__name__)
 app.secret_key = "development-only-change-this"
+
+
+def load_category_scores():
+    with SCORE_FILE.open(encoding="utf-8") as score_file:
+        category_scores = json.load(score_file)
+    if not isinstance(category_scores, dict):
+        raise ValueError("The category scores file must contain a JSON object.")
+    return category_scores
+
+
+def save_category_scores(category_scores):
+    with SCORE_FILE.open("w", encoding="utf-8") as score_file:
+        json.dump(category_scores, score_file, indent=2)
 
 
 @app.route("/")
@@ -14,7 +32,7 @@ def index():
     return render_template(
         "index.html",
         categories=questions,
-        category_scores=session.get("category_scores", {}),
+        category_scores=load_category_scores(),
         category_question_counts={
             category: len(category_questions)
             for category, category_questions in questions.items()
@@ -129,9 +147,9 @@ def result():
     total_questions = len(questions[category])
     if session.get("question_index") != total_questions:
         return redirect(url_for("quiz"))
-    category_scores = session.get("category_scores", {})
+    category_scores = load_category_scores()
     category_scores[category] = session["score"]
-    session["category_scores"] = category_scores
+    save_category_scores(category_scores)
     return render_template(
         "result.html",
         category=category,
