@@ -15,18 +15,18 @@
     <a href="{{ url_for('category_selection') }}">Start Quiz</a>
 
     <h2>Most Recent Scores</h2>
-    <ul>
+    <div>
         {% for category in categories %}
-            <li>
+            <p>
                 {{ category }}:
                 {% if category in category_scores %}
                     {{ category_scores[category] }} out of {{ category_question_counts[category] }}
                 {% else %}
                     No score yet
                 {% endif %}
-            </li>
+            </p>
         {% endfor %}
-    </ul>
+    </div>
 
 </body>
 
