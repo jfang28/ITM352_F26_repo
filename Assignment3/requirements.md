@@ -6,14 +6,18 @@
 - Provide a welcome page that identifies the application and allows the user to start a quiz.
 - Provide a page for selecting a quiz category.
 - Display one question at a time in a clear and readable layout.
+- Limit the whole quiz to 2 minutes and 30 seconds; when time expires, end the quiz and display the score earned so far.
+- Randomize question order and answer-option order for each quiz session.
 - Provide navigation controls for submitting answers and continuing to the next question.
-- Display the most recent score for every category on the welcome page.
+- Display the most recent and highest scores for every category on the welcome page.
+- Provide separate top-10 leaderboards for each category, with each player's category ranking.
 
 ### 2. Question Display Requirements
 - Organize questions into distinct categories.
 - Display the category name, question number, and total number of questions.
 - Display the question text and all available answer choices.
 - Display one hint at a time when requested.
+- Allow at most one hint per quiz session.
 - Prevent direct advancement until the current question has been answered.
 
 ### 3. Answer Submission and Feedback
@@ -27,7 +31,7 @@
 ### 4. Data Management Requirements
 - Store quiz questions and answer choices in a structured data source.
 - Track the active category, current question, score, hint usage, and feedback in the session.
-- Record the most recent score for each completed category.
+- Record the most recent and highest scores for each completed category.
 - Preserve category scores while the user navigates the application.
 - Reset quiz progress when a new quiz is started.
 
@@ -43,8 +47,11 @@
 - Award one point for each correct answer.
 - Initialize the score to zero when a quiz begins.
 - Display the final score and total number of questions on the result page.
+- Display the total time taken for the quiz on the result page.
+- Provide result feedback based on quiz accuracy and completion speed, with distinct feedback for a perfect score.
+- Ask for the player's name after quiz completion and add the result to the selected category leaderboard.
 - Track and display the number of hints used.
-- Update and display the category's most recent score after quiz completion.
+- Update the category's most recent score after quiz completion and preserve its highest score.
 
 ### 7. Error Handling and Validations
 - Reject a category that is not available.
@@ -87,5 +94,7 @@
 
 ## Data Files and Running the Application
 - `questions.json` stores Geography, Mathematics, Astronomy, Chemistry, and Physics questions. Each question has a `question` string, an `options` array of letter-and-answer strings, an `answer` letter, and a `hint` array.
-- `scores.json` stores the most recent score for each category as a JSON object mapping category names to numeric scores. Flask reads it for the welcome page and updates it when a quiz result is displayed.
+- `scores.json` stores each category's `most_recent` and `highest` scores. Older numeric entries are read as both scores until the category is played again.
+- `leaderboard.json` stores quiz entries for the category leaderboards. Entries are ranked by score, with faster completion breaking ties.
 - Install Flask with `pip install Flask`. From the `Assignment3` directory, run `python A3.py` to start the application.
+- From the `Assignment3` directory, run `python -m unittest -v test_a3` to run the test suite.

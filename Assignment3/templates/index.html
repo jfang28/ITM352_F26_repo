@@ -1,33 +1,61 @@
 <!DOCTYPE html>
 
 <html lang="en">
-
 <head>
-
-    <title>Welcome to the Quiz</title>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Choose a quiz category, track your scores, and challenge yourself.">
+    <title>Quiz Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
-
 <body>
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">Q</span> Quiz Hub</a>
+    </header>
+    <main class="shell">
+        <section class="panel hero-panel">
+            <p class="eyebrow">Learn something new</p>
+            <h1>Ready for a quick challenge?</h1>
+            <p class="lead">Pick a category, test what you know, and keep an eye on your progress.</p>
+            <a class="button" href="{{ url_for('category_selection') }}">Choose a quiz <span aria-hidden="true">→</span></a>
+        </section>
 
-    <h1>Welcome to the Quiz!</h1>
-
-    <a href="{{ url_for('category_selection') }}">Start Quiz</a>
-
-    <h2>Most Recent Scores</h2>
-    <div>
-        {% for category in categories %}
-            <p>
-                {{ category }}:
-                {% if category in category_scores %}
-                    {{ category_scores[category] }} out of {{ category_question_counts[category] }}
-                {% else %}
-                    No score yet
-                {% endif %}
-            </p>
-        {% endfor %}
-    </div>
-
+        <section class="section-block" aria-labelledby="scores-title">
+            <div class="section-heading">
+                <div>
+                    <h2 id="scores-title">Your category scores</h2>
+                    <p>Your latest and best results, all in one place.</p>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table score-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Category</th>
+                            <th scope="col">Last attempt</th>
+                            <th scope="col">Highest score</th>
+                            <th scope="col">Leaderboard</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for category in categories %}
+                        <tr>
+                            <th scope="row">{{ category }}</th>
+                            {% if category in category_scores %}
+                                <td>{{ category_scores[category]["most_recent"] }} / {{ category_question_counts[category] }}</td>
+                                <td>{{ category_scores[category]["highest"] }} / {{ category_question_counts[category] }}</td>
+                            {% else %}
+                                <td>No score yet</td>
+                                <td>No score yet</td>
+                            {% endif %}
+                            <td><a href="{{ url_for('leaderboard', category=category) }}">View scores</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <footer class="page-footer">Small steps make strong scores.</footer>
 </body>
-
 </html>

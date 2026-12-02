@@ -1,13 +1,62 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quiz Result</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
-    <h1>Your Quiz Result</h1>
-    <p>Category: {{ category }}</p>
-    <p>Your score: {{ score }} out of {{ total_questions }}</p>
-    <p>You used {{ hints_used }} hints.</p>
-    <a href="{{ url_for('index') }}">Take Quiz Again</a>
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">Q</span> Quiz Hub</a>
+        <a class="header-link" href="{{ url_for('index') }}">Main menu</a>
+    </header>
+    <main class="shell">
+        <section class="panel result-card">
+            <p class="eyebrow">Quiz complete</p>
+            <h1>Nice work!</h1>
+            {% if quiz_timed_out %}<p class="alert" role="status">Time is up. Your score reflects the questions you answered.</p>{% endif %}
+            <p class="muted">Category: <strong>{{ category }}</strong></p>
+            <div class="result-score">
+                <strong>{{ score }} / {{ total_questions }}</strong>
+                <span>Your score</span>
+            </div>
+            <div class="result-details">
+                <span class="detail-chip">Hints used: {{ hints_used }}</span>
+                <span class="detail-chip">Time: {{ time_taken_minutes }} min {{ time_taken_seconds }} sec</span>
+            </div>
+            <section class="feedback-panel" aria-labelledby="feedback-title">
+                <h2 id="feedback-title">Feedback</h2>
+                <p>{{ result_feedback }}</p>
+            </section>
+            {% if leaderboard_entry_id %}
+                <section class="section-block" aria-labelledby="leaderboard-title">
+                    <h2 id="leaderboard-title">{{ category }} leaderboard</h2>
+                    {% if category_leaderboard_rank is not none %}
+                        <p class="rank-callout">Your rank: <strong class="rank-number">#{{ category_leaderboard_rank }}</strong> of {{ category_leaderboard_total }}</p>
+                    {% else %}
+                        <p class="muted">Your leaderboard entry could not be found.</p>
+                    {% endif %}
+                </section>
+            {% else %}
+                <section class="section-block" aria-labelledby="join-title">
+                    <h2 id="join-title">Join the {{ category }} leaderboard</h2>
+                    <p class="muted">Add your name to see how you rank.</p>
+                    {% if name_error %}<p class="alert" role="alert">{{ name_error }}</p>{% endif %}
+                    <form method="POST">
+                        <label class="name-field" for="name">Your name
+                            <input type="text" id="name" name="name" maxlength="10" value="{{ submitted_name }}" autocomplete="name" aria-describedby="{% if name_error %}name-error{% endif %}" required>
+                        </label>
+                        {% if name_error %}<span id="name-error" class="sr-only">{{ name_error }}</span>{% endif %}
+                        <button type="submit">Submit score</button>
+                    </form>
+                </section>
+            {% endif %}
+            <div class="button-row section-block">
+                <a class="button" href="{{ url_for('category_selection') }}">Take another quiz <span aria-hidden="true">→</span></a>
+                <a class="button secondary" href="{{ url_for('index') }}">Main menu</a>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

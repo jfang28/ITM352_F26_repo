@@ -1,1 +1,22 @@
-{}
+{
+  "Astronomy": {
+    "most_recent": 1,
+    "highest": 1
+  },
+  "Chemistry": {
+    "most_recent": 2,
+    "highest": 2
+  },
+  "Mathematics": {
+    "most_recent": 5,
+    "highest": 5
+  },
+  "Physics": {
+    "most_recent": 0,
+    "highest": 0
+  },
+  "Geography": {
+    "most_recent": 1,
+    "highest": 1
+  }
+}

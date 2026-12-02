@@ -1,20 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Select a Category</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
-    <h1>Select a Quiz Category</h1>
-    {% if error %}<p>{{ error }}</p>{% endif %}
-    <form method="POST">
-        {% for category in categories %}
-            <label>
-                <input type="radio" name="category" value="{{ category }}" required>
-                {{ category }}
-            </label><br>
-        {% endfor %}
-        <button type="submit">Start Quiz</button>
-    </form>
-    <a href="{{ url_for('index') }}">Back to Main Menu</a>
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">Q</span> Quiz Hub</a>
+        <a class="header-link" href="{{ url_for('index') }}">Main menu</a>
+    </header>
+    <main class="shell">
+        <section class="panel narrow-panel">
+            <p class="eyebrow">Your next challenge</p>
+            <h1>Choose a category</h1>
+            <p class="lead">Select a subject to begin. You can change categories before each quiz.</p>
+            {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+            <form method="POST">
+                <fieldset class="category-options">
+                    <legend class="sr-only">Quiz categories</legend>
+                    {% for category in categories %}
+                        <label class="category-option">
+                            <input type="radio" name="category" value="{{ category }}" required>
+                            <span>{{ category }}</span>
+                        </label>
+                    {% endfor %}
+                </fieldset>
+                <button type="submit">Start this quiz <span aria-hidden="true">→</span></button>
+            </form>
+            <a class="back-link" href="{{ url_for('index') }}">← Back to main menu</a>
+        </section>
+    </main>
 </body>
 </html>

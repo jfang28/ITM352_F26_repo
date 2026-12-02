@@ -1,33 +1,84 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quiz</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
-    <p>Category: {{ category }}</p>
-    <p>Question {{ question_number }} of {{ total_questions }}</p>
-    {% if feedback %}<p>{{ feedback }}</p>{% endif %}
-    <h1>{{ question.question }}</h1>
-    {% if answered %}
-        <form method="POST">
-            <button type="submit" name="action" value="continue">Continue</button>
-        </form>
-    {% else %}
-        <form method="POST">
-            {% for option in question.options %}
-                {% set letter, text = option.split(":", 1) %}
-                <label><input type="radio" name="answer" value="{{ letter }}" required> {{ text }}</label><br>
-            {% endfor %}
-            <button type="submit">Submit Answer</button>
-            <button type="submit" name="action" value="hint" formnovalidate
-                    {% if hints_remaining == 0 %}disabled{% endif %}>
-                {% if hints_remaining == 0 %}No hints left{% else %}Get a hint{% endif %}
-            </button>
-        </form>
-    {% endif %}
-    {% if hints and not answered %}
-        <h2>Hints</h2>
-        <ol>{% for hint in hints %}<li>{{ hint }}</li>{% endfor %}</ol>
-    {% endif %}
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">Q</span> Quiz Hub</a>
+        <span class="header-link">Stay focused — you’ve got this</span>
+    </header>
+    <main class="shell">
+        <section class="panel quiz-card" aria-labelledby="question-title">
+            <div class="quiz-topline">
+                <span class="category-tag">{{ category }}</span>
+                <p id="quiz-timer" class="timer-pill" data-seconds="{{ time_remaining }}">
+                    <span>Time left</span> <strong id="time-remaining"></strong>
+                </p>
+            </div>
+            <div class="progress-copy">
+                <span>Question {{ question_number }} of {{ total_questions }}</span>
+                <span>{{ ((question_number / total_questions) * 100)|round|int }}%</span>
+            </div>
+            <progress value="{{ question_number }}" max="{{ total_questions }}" aria-label="Quiz progress"></progress>
+            {% if feedback %}<p class="feedback-panel" role="status">{{ feedback }}</p>{% endif %}
+            <h1 id="question-title" class="question-title">{{ question.question }}</h1>
+            <form id="timeout-form" method="POST" hidden>
+                <input type="hidden" name="action" value="timeout">
+            </form>
+            {% if answered %}
+                <form method="POST" class="form-actions">
+                    <button type="submit" name="action" value="continue">Continue <span aria-hidden="true">→</span></button>
+                </form>
+            {% else %}
+                <form method="POST" class="answer-form">
+                    {% for option in question.options %}
+                        {% set letter, text = option.split(":", 1) %}
+                        <label class="answer-option">
+                            <input type="radio" name="answer" value="{{ letter }}" required>
+                            <span>{{ text }}</span>
+                        </label>
+                    {% endfor %}
+                    <div class="form-actions">
+                        <button type="submit">Submit answer <span aria-hidden="true">→</span></button>
+                        <button class="secondary" type="submit" name="action" value="hint" formnovalidate
+                                {% if hint_used or hints_remaining == 0 %}disabled{% endif %}>
+                            {% if hint_used or hints_remaining == 0 %}No hints left{% else %}Get a hint{% endif %}
+                        </button>
+                    </div>
+                </form>
+            {% endif %}
+            {% if hints and not answered %}
+                <aside class="hint-panel" aria-labelledby="hints-title">
+                    <h2 id="hints-title">Hint</h2>
+                    <ol>{% for hint in hints %}<li>{{ hint }}</li>{% endfor %}</ol>
+                </aside>
+            {% endif %}
+        </section>
+    </main>
+    <script>
+        const timer = document.getElementById("quiz-timer");
+        const remainingSeconds = Number(timer.dataset.seconds);
+        const deadline = Date.now() + remainingSeconds * 1000;
+        const countdown = document.getElementById("time-remaining");
+        const timeoutForm = document.getElementById("timeout-form");
+
+        function updateCountdown() {
+            const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            const minutesText = String(Math.floor(seconds / 60)).padStart(2, "0");
+            const secondsText = String(seconds % 60).padStart(2, "0");
+            countdown.textContent = `${minutesText}:${secondsText}`;
+            if (seconds === 0) {
+                clearInterval(countdownInterval);
+                timeoutForm.submit();
+            }
+        }
+
+        const countdownInterval = setInterval(updateCountdown, 250);
+        updateCountdown();
+    </script>
 </body>
 </html>

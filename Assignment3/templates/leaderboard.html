@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if category %}{{ category }} Leaderboard{% else %}Category Leaderboards{% endif %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">Q</span> Quiz Hub</a>
+        <a class="header-link" href="{{ url_for('index') }}">Main menu</a>
+    </header>
+    <main class="shell">
+        <section class="panel">
+            <p class="eyebrow">Compare your progress</p>
+            <h1>{% if category %}{{ category }} leaderboard{% else %}Category leaderboards{% endif %}</h1>
+            {% if category %}
+                {% if current_rank is not none %}
+                    <p class="rank-callout"><strong>{{ current_name }}</strong>, your rank is <strong class="rank-number{% if current_rank <= 3 %} rank-top{% endif %}">#{{ current_rank }}</strong> of {{ total_entries }}.</p>
+                    {% if current_rank > 10 %}
+                        <p class="muted">Your score is just outside the top 10. Keep practicing to climb the board.</p>
+                    {% endif %}
+                {% else %}
+                    <p class="muted">Complete a {{ category }} quiz and submit your name to see your ranking.</p>
+                {% endif %}
+            {% else %}
+                <p class="lead">Choose a subject to explore its top scores and your ranking.</p>
+            {% endif %}
+            <h2>{% if category %}Browse categories{% else %}Choose a category{% endif %}</h2>
+            <nav class="leaderboard-nav" aria-label="Leaderboard categories">
+                {% for category_name in categories %}
+                    <a href="{{ url_for('leaderboard', category=category_name) }}"{% if category_name == category %} aria-current="page"{% endif %}>{{ category_name }}</a>
+                {% endfor %}
+            </nav>
+            {% if category %}
+                <div class="section-heading">
+                    <div>
+                        <h2>Top 10 scores</h2>
+                        <p>Higher scores rank first; faster times break ties.</p>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Rank</th>
+                                <th scope="col">Name</th>
+                                <th scope="col">Score</th>
+                                <th scope="col">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in top_entries %}
+                                <tr>
+                                    <td class="rank-number{% if loop.index <= 3 %} rank-top{% endif %}">#{{ loop.index }}</td>
+                                    <td>
+                                        {{ entry.name }}
+                                        {% if entry.id == current_entry_id %}<strong>(you)</strong>{% endif %}
+                                    </td>
+                                    <td>{{ entry.score }} / {{ entry.total_questions }}</td>
+                                    <td>{{ entry.time_taken }} sec</td>
+                                </tr>
+                            {% else %}
+                                <tr><td class="empty-state" colspan="4">No scores yet. Be the first to add one!</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+            <a class="back-link" href="{{ url_for('index') }}">← Back to main menu</a>
+        </section>
+    </main>
+</body>
+</html>
