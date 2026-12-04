@@ -1,3 +1,5 @@
+# Create a 3D plot of fares, trip miles and dropoff area based on “Trips from area 8.json"
+
 import json
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D

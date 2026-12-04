@@ -1,3 +1,5 @@
+# Create a scatter plot of fares by trip miles based on “Trips from area 8.json” 
+
 import json
 import matplotlib.pyplot as plt
 
