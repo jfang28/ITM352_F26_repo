@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Market Skills Analyzer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+    body { margin: 0; }
+    main { max-width: 1000px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin-bottom: .4rem; }
+    .intro, .muted { color: #536078; }
+    .panel {
+      background: white;
+      border: 1px solid #dce3ee;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin: 1.25rem 0;
+      box-shadow: 0 3px 12px #1720330a;
+    }
+    form { display: grid; gap: 1rem; }
+    label { display: grid; gap: .4rem; font-weight: 600; }
+    input[type="text"], input[type="file"] {
+      box-sizing: border-box;
+      width: 100%;
+      padding: .7rem;
+      border: 1px solid #aeb9ca;
+      border-radius: 6px;
+      background: white;
+      font: inherit;
+    }
+    .checkbox { display: flex; align-items: center; gap: .55rem; font-weight: 400; }
+    button {
+      width: fit-content;
+      border: 0;
+      border-radius: 6px;
+      padding: .75rem 1rem;
+      background: #174ea6;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #123d83; }
+    .error {
+      border-color: #efb4b4;
+      background: #fff3f3;
+      color: #8b1e1e;
+    }
+    .score { font-size: 2.5rem; font-weight: 750; margin: .2rem 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+    .tags li { border-radius: 99px; padding: .35rem .7rem; background: #e8eef9; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .6rem; border-bottom: 1px solid #e4e9f1; text-align: left; }
+    th { color: #42506a; }
+    .table-wrap { overflow-x: auto; }
+    @media (max-width: 600px) {
+      main { padding: 1rem .75rem 2rem; }
+      .panel { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Job Market Skills Analyzer</h1>
+    <p class="intro">Compare resume skills with skills mentioned in job postings.</p>
+  </header>
+
+  {% if error %}
+    <section class="panel error" role="alert">
+      <strong>Could not run the analysis:</strong> {{ error }}
+    </section>
+  {% endif %}
+
+  <section class="panel">
+    <h2>Analyze a resume</h2>
+    <form method="post" enctype="multipart/form-data">
+      <label for="job_title">
+        Job title
+        <input id="job_title" name="job_title" type="text" required
+               value="{{ job_title or '' }}" placeholder="e.g. Data Analyst">
+      </label>
+
+      <label for="location">
+        Job location
+        <input id="location" name="location" type="text"
+               value="{{ location or 'Hawaii' }}">
+      </label>
+
+      <label for="resume">
+        Resume (PDF, DOCX, or TXT; maximum 10 MB)
+        <input id="resume" name="resume" type="file"
+               accept=".pdf,.docx,.txt" required>
+      </label>
+
+      <label class="checkbox" for="offline">
+        <input id="offline" name="offline" type="checkbox" {% if offline %}checked{% endif %}>
+        Use offline sample postings (no network requests)
+      </label>
+
+      <button type="submit">Analyze skills</button>
+    </form>
+  </section>
+
+  {% if readiness is defined %}
+    <section class="panel" aria-live="polite">
+      <p class="muted">Analysis for {{ job_title }} · {{ readiness.total_postings_analyzed }} postings</p>
+      <h2>Readiness score</h2>
+      <p class="score">{{ "%.1f"|format(readiness.readiness_score) }}%</p>
+      <p class="muted">Based on the relative frequency of recognized skills in the job descriptions.</p>
+
+      <div class="grid">
+        <div>
+          <h3>Skills found in your resume</h3>
+          {% if user_skills %}
+            <ul class="tags">{% for skill in user_skills %}<li>{{ skill }}</li>{% endfor %}</ul>
+          {% else %}
+            <p class="muted">No skills from the synonym list were found.</p>
+          {% endif %}
+        </div>
+        <div>
+          <h3>Most important missing skills</h3>
+          {% if readiness.missing_skills %}
+            <ul>
+              {% for item in readiness.missing_skills[:10] %}
+                <li>{{ item.skill }} — {{ "%.1f"|format(item.weight_pct) }}%</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted">No market skills are missing.</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Market skill weights</h2>
+      {% if market_rows %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Skill</th><th>Postings</th><th>Frequency</th></tr></thead>
+            <tbody>
+              {% for row in market_rows %}
+                <tr>
+                  <td>{{ row.skill }}</td>
+                  <td>{{ row.postings_count }}</td>
+                  <td>{{ "%.1f"|format(row.weight_pct) }}%</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No recognized skills appeared in these job descriptions.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>Historical trends</h2>
+      {% if trend_rows and trend_skills %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date</th>{% for skill in trend_skills %}<th>{{ skill }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+              {% for row in trend_rows %}
+                <tr>
+                  <td>{{ row["date"] }}</td>
+                  {% for value in row["values"] %}
+                    <td>{{ "%.1f"|format(value) }}%</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">Trend history will appear after a snapshot contains recognized skills.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>Job postings collected</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Organization</th><th>Location</th><th>Source</th></tr></thead>
+          <tbody>
+            {% for job in job_postings %}
+              <tr>
+                <td>{{ job.title }}</td>
+                <td>{{ job.organization }}</td>
+                <td>{{ job.location }}</td>
+                <td>{{ job.source }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+</main>
+</body>
+</html>

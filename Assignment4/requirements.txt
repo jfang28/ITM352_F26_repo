@@ -1,0 +1,7 @@
+requests
+beautifulsoup4
+python-dotenv
+pandas
+pdfplumber
+python-docx
+flask
