@@ -8,9 +8,10 @@ from flask import Flask, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 if __package__:
-    from . import analyzer, parser, scraper, storage
+    from . import analyzer, industries, parser, scraper, storage
 else:
     import analyzer
+    import industries
     import parser
     import scraper
     import storage
@@ -18,7 +19,6 @@ else:
 
 APP_DIRECTORY = Path(__file__).resolve().parent
 SYNONYMS_PATH = APP_DIRECTORY / "data" / "synonyms.json"
-FALLBACK_PATH = APP_DIRECTORY / "data" / "fallback_jobs.csv"
 SNAPSHOTS_PATH = APP_DIRECTORY / "data" / "snapshots.csv"
 MAX_RESUME_SIZE = 10 * 1024 * 1024
 
@@ -31,7 +31,6 @@ def run_analysis(
     resume_stream,
     filename: str,
     location: str = "Hawaii",
-    offline: bool = False,
 ) -> dict:
     """Run the job collection, resume parsing, analysis, and storage pipeline."""
     job_title = job_title.strip()
@@ -41,18 +40,17 @@ def run_analysis(
         raise ValueError("Choose a resume file to upload.")
 
     with SYNONYMS_PATH.open("r", encoding="utf-8") as synonyms_file:
-        synonym_map = json.load(synonyms_file)
+        library_data = json.load(synonyms_file)
+    industry, synonym_map = industries.select_skill_library(
+        job_title, library_data
+    )
 
     resume_text = parser.extract_resume_text(resume_stream, filename)
     user_skills = parser.normalize_skills(resume_text, synonym_map)
 
-    if offline:
-        job_postings = scraper.load_fallback_jobs(
-            job_title, fallback_path=str(FALLBACK_PATH)
-        )
-    else:
-        job_postings = scraper.fetch_usajobs(job_title, location=location)
-        job_postings.extend(scraper.scrape_hawaii_jobs(job_title))
+    # Collect from both configured sources before calculating market demand.
+    job_postings = scraper.fetch_usajobs(job_title, location=location)
+    job_postings.extend(scraper.scrape_hawaii_jobs(job_title))
 
     if not job_postings:
         raise RuntimeError(
@@ -61,7 +59,11 @@ def run_analysis(
         )
 
     market_weights = analyzer.compute_market_weights(job_postings, synonym_map)
+    # Keep the overall skills score and per-posting recommendations consistent.
     readiness = analyzer.calculate_readiness(user_skills, market_weights)
+    top_jobs = analyzer.rank_postings_by_readiness(
+        job_postings, user_skills, synonym_map, top_n=5
+    )
     storage.save_snapshot(
         job_title, market_weights, filepath=str(SNAPSHOTS_PATH)
     )
@@ -71,9 +73,11 @@ def run_analysis(
 
     return {
         "job_postings": job_postings,
+        "industry": industry,
         "user_skills": user_skills,
         "market_weights": market_weights,
         "readiness": readiness,
+        "top_jobs": top_jobs,
         "historical_trends": historical_trends,
     }
 
@@ -86,7 +90,6 @@ def index():
     job_title = request.form.get("job_title", "").strip()
     location = request.form.get("location", "Hawaii").strip() or "Hawaii"
     resume = request.files.get("resume")
-    offline = request.form.get("offline") == "on"
 
     if resume is None or not resume.filename:
         return render_template(
@@ -94,7 +97,6 @@ def index():
             error="Choose a PDF, DOCX, or TXT resume to upload.",
             job_title=job_title,
             location=location,
-            offline=offline,
         ), 400
 
     try:
@@ -103,7 +105,6 @@ def index():
             resume_stream=resume.stream,
             filename=resume.filename,
             location=location,
-            offline=offline,
         )
     except (OSError, ValueError, RuntimeError) as exc:
         return render_template(
@@ -111,7 +112,6 @@ def index():
             error=str(exc),
             job_title=job_title,
             location=location,
-            offline=offline,
         ), 503 if isinstance(exc, RuntimeError) else 400
 
     historical_trends = report["historical_trends"]
@@ -130,13 +130,14 @@ def index():
         "index.html",
         job_title=job_title,
         location=location,
-        offline=offline,
         readiness=report["readiness"],
+        industry=report["industry"],
         user_skills=sorted(report["user_skills"]),
         market_rows=report["market_weights"].to_dict(orient="records"),
         trend_skills=trend_skills,
         trend_rows=trend_rows,
         job_postings=report["job_postings"],
+        top_jobs=report["top_jobs"],
     )
 
 

@@ -17,6 +17,7 @@ load_dotenv(dotenv_path=Path(__file__).resolve().with_name(".env"))
 LOGGER = logging.getLogger(__name__)
 USAJOBS_API_URL = "https://data.usajobs.gov/api/search"
 HAWAII_JOBS_URL = "https://www.governmentjobs.com/careers/hawaii"
+FALLBACK_SOURCE = "Cached fallback"
 
 # Update these selectors after confirming the State of Hawaii listings page DOM.
 HAWAII_LISTING_SELECTOR = "div.job-listing"
@@ -32,6 +33,50 @@ def _text(value: Any) -> str:
     if value is None:
         return ""
     return str(value).strip()
+
+
+def _description_text(value: Any) -> str:
+    """Extract readable text from USAJOBS description fields."""
+    if isinstance(value, str):
+        soup = BeautifulSoup(value, "html.parser")
+        # Mark block boundaries but keep inline tags joined (e.g. "Microsoft Excel").
+        for block in soup.find_all(
+            ["br", "h1", "h2", "h3", "li", "p"]
+        ):
+            block.insert_before(" | ")
+        return soup.get_text(" ", strip=True)
+    if isinstance(value, (list, tuple)):
+        return " ".join(
+            text for text in (_description_text(item) for item in value) if text
+        )
+    if isinstance(value, dict):
+        return " ".join(
+            text
+            for text in (_description_text(item) for item in value.values())
+            if text
+        )
+    return ""
+
+
+def _job_description(descriptor: dict, details: dict) -> str:
+    """Combine the USAJOBS sections most likely to contain skill requirements."""
+    sections = [
+        _description_text(descriptor.get("QualificationSummary")),
+        _description_text(descriptor.get("PositionFormattedDescription")),
+    ]
+    # The API splits posting content among several details fields.
+    fields = (
+        "JobSummary",
+        "MajorDuties",
+        "Requirements",
+        "Qualifications",
+        "QualificationRequirements",
+    )
+    for field in fields:
+        text = _description_text(details.get(field))
+        if text and text not in sections:
+            sections.append(text)
+    return " ".join(section for section in sections if section)
 
 
 def load_fallback_jobs(
@@ -60,7 +105,7 @@ def load_fallback_jobs(
                         "location": _text(row.get("location")),
                         "description": _text(row.get("description")),
                         "date_posted": _text(row.get("date_posted")),
-                        "source": _text(row.get("source")) or "Offline fixture",
+                        "source": FALLBACK_SOURCE,
                     }
                 )
             return jobs
@@ -133,7 +178,7 @@ def fetch_usajobs(
                 "title": title,
                 "organization": _text(descriptor.get("OrganizationName")),
                 "location": _text(descriptor.get("PositionLocationDisplay")),
-                "description": _text(details.get("JobSummary")),
+                "description": _job_description(descriptor, details),
                 "date_posted": _text(descriptor.get("PublicationStartDate")),
                 "source": "USAJOBS",
             }

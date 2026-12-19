@@ -53,7 +53,44 @@
       background: #fff3f3;
       color: #8b1e1e;
     }
-    .score { font-size: 2.5rem; font-weight: 750; margin: .2rem 0; }
+    .progress-ring {
+      --progress: 0%;
+      position: relative;
+      display: grid;
+      width: 10.5rem;
+      aspect-ratio: 1;
+      place-items: center;
+      margin: 1.25rem auto;
+      border-radius: 50%;
+      background: conic-gradient(#168454 var(--progress), #e4e9f1 var(--progress));
+    }
+    .progress-ring::before {
+      position: absolute;
+      inset: .85rem;
+      border-radius: 50%;
+      background: white;
+      content: "";
+    }
+    .progress-ring span {
+      position: relative;
+      color: #174b35;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -.04em;
+    }
+    .progress-ring-unavailable { background: #e4e9f1; }
+    .progress-ring-unavailable span { color: #536078; font-size: 1.6rem; }
+    .top-jobs { display: grid; gap: .75rem; padding-left: 1.5rem; }
+    .top-job {
+      padding: .8rem 1rem;
+      border: 1px solid #dce3ee;
+      border-radius: 8px;
+      background: #fbfcfe;
+    }
+    .top-job-heading { display: flex; justify-content: space-between; gap: 1rem; }
+    .top-job-score { color: #176b43; white-space: nowrap; }
+    .top-job-skills { margin: .4rem 0 0; color: #536078; }
+    .top-job-requirements { margin: .4rem 0 0; padding-left: 1.3rem; color: #536078; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
     .tags { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
     .tags li { border-radius: 99px; padding: .35rem .7rem; background: #e8eef9; }
@@ -71,7 +108,7 @@
 <main>
   <header>
     <h1>Job Market Skills Analyzer</h1>
-    <p class="intro">Compare resume skills with skills mentioned in job postings.</p>
+    <p class="intro">Compare resume skills and experience/certification requirements with job postings.</p>
   </header>
 
   {% if error %}
@@ -101,21 +138,32 @@
                accept=".pdf,.docx,.txt" required>
       </label>
 
-      <label class="checkbox" for="offline">
-        <input id="offline" name="offline" type="checkbox" {% if offline %}checked{% endif %}>
-        Use offline sample postings (no network requests)
-      </label>
-
       <button type="submit">Analyze skills</button>
     </form>
   </section>
 
   {% if readiness is defined %}
     <section class="panel" aria-live="polite">
-      <p class="muted">Analysis for {{ job_title }} · {{ readiness.total_postings_analyzed }} postings</p>
+      <p class="muted">Analysis for {{ job_title }} · {{ industry }} · {{ readiness.total_postings_analyzed }} postings</p>
       <h2>Readiness score</h2>
-      <p class="score">{{ "%.1f"|format(readiness.readiness_score) }}%</p>
-      <p class="muted">Based on the relative frequency of recognized skills in the job descriptions.</p>
+      <!-- Overall readiness and recommended-job ranking are skill-based. -->
+      {% if readiness.readiness_score is not none %}
+        <div class="progress-ring" role="progressbar"
+             aria-label="Readiness score"
+             aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="{{ "%.1f"|format(readiness.readiness_score) }}"
+             style="--progress: {{ readiness.readiness_score }}%;">
+          <span>{{ "%.1f"|format(readiness.readiness_score) }}%</span>
+        </div>
+        <p class="muted">Based on the relative frequency of recognized skills in the job descriptions.</p>
+      {% else %}
+        <div class="progress-ring progress-ring-unavailable" role="img"
+             aria-label="Readiness score unavailable">
+          <span>N/A</span>
+        </div>
+        <p class="muted">Not enough data to calculate.</p>
+        <p class="muted">No recognized market skills were found in the collected job descriptions.</p>
+      {% endif %}
 
       <div class="grid">
         <div>
@@ -128,7 +176,9 @@
         </div>
         <div>
           <h3>Most important missing skills</h3>
-          {% if readiness.missing_skills %}
+          {% if readiness.readiness_score is none %}
+            <p class="muted">Not enough market skill data to identify missing skills.</p>
+          {% elif readiness.missing_skills %}
             <ul>
               {% for item in readiness.missing_skills[:10] %}
                 <li>{{ item.skill }} — {{ "%.1f"|format(item.weight_pct) }}%</li>
@@ -139,6 +189,39 @@
           {% endif %}
         </div>
       </div>
+    </section>
+
+    <section class="panel" aria-labelledby="top-jobs-heading">
+      <h2 id="top-jobs-heading">Top 5 Matching Job Postings</h2>
+      <p class="muted">
+        Ranked by resume coverage of recognized skills in each posting.
+      </p>
+      {% if top_jobs %}
+        <!-- General requirements provide context; they do not affect these rankings. -->
+        <ol class="top-jobs">
+          {% for job in top_jobs %}
+            <li class="top-job">
+              <div class="top-job-heading">
+                <div>
+                  <strong>{{ job.title }}</strong>
+                  {% if job.organization %}<span> · {{ job.organization }}</span>{% endif %}
+                </div>
+                <strong class="top-job-score">{{ "%.1f"|format(job.readiness_score) }}%</strong>
+              </div>
+              {% if job.location %}<p class="muted">{{ job.location }}</p>{% endif %}
+              <p class="top-job-skills">
+                Matched skills: {{ job.matched_skills|join(", ") or "None" }}
+              </p>
+              <p class="top-job-requirements">
+                General requirements:
+                {{ job.general_requirements|join("; ") or "Not listed in posting text" }}
+              </p>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="muted">No postings had enough recognized skill data to calculate individual scores.</p>
+      {% endif %}
     </section>
 
     <section class="panel">

@@ -4,3 +4,55 @@ date,job_title,skill,frequency_pct
 2026-12-14,data analyst,Python,11.11111111111111
 2026-12-14,data analyst,SQL,11.11111111111111
 2026-12-14,data analyst,Tableau,11.11111111111111
+2026-12-18,nurse,Nursing,100.0
+2026-12-18,nurse,Patient Care,98.0
+2026-12-18,nurse,Communication,34.0
+2026-12-18,nurse,Customer Service,24.0
+2026-12-18,nurse,ACLS,16.0
+2026-12-18,nurse,BLS,14.000000000000002
+2026-12-18,nurse,Care Coordination,14.000000000000002
+2026-12-18,nurse,Medication Administration,14.000000000000002
+2026-12-18,nurse,Infection Control,12.0
+2026-12-18,nurse,Phlebotomy,6.0
+2026-12-18,nurse,Problem Solving,6.0
+2026-12-18,nurse,Medical Terminology,4.0
+2026-12-18,nurse,Microsoft Office,4.0
+2026-12-18,nurse,Cerner,2.0
+2026-12-18,nurse,Excel,2.0
+2026-12-18,nurse,HIPAA,2.0
+2026-12-18,nurse,Vital Signs,2.0
+2026-12-18,construction,Quality Assurance,44.0
+2026-12-18,construction,Communication,26.0
+2026-12-18,construction,Project Management,18.0
+2026-12-18,construction,Quality Control,16.0
+2026-12-18,construction,OSHA Safety,8.0
+2026-12-18,construction,Customer Service,6.0
+2026-12-18,construction,Data Analysis,4.0
+2026-12-18,construction,AutoCAD,2.0
+2026-12-18,construction,Microsoft Office,2.0
+2026-12-18,construction,Problem Solving,2.0
+2026-12-18,accountant,Accounting,100.0
+2026-12-18,accountant,Auditing,70.0
+2026-12-18,accountant,Financial Systems,56.00000000000001
+2026-12-18,accountant,Financial Reporting,54.0
+2026-12-18,accountant,General Ledger,46.0
+2026-12-18,accountant,Internal Controls,30.0
+2026-12-18,accountant,Reconciliation,28.000000000000004
+2026-12-18,accountant,GAAP,20.0
+2026-12-18,accountant,Financial Analysis,16.0
+2026-12-18,accountant,Cost Accounting,12.0
+2026-12-18,accountant,Payroll,12.0
+2026-12-18,accountant,Accounts Payable,10.0
+2026-12-18,accountant,Communication,10.0
+2026-12-18,accountant,Excel,8.0
+2026-12-18,accountant,Accounts Receivable,6.0
+2026-12-18,accountant,Budgeting,6.0
+2026-12-18,accountant,Customer Service,6.0
+2026-12-18,accountant,Data Analysis,6.0
+2026-12-18,accountant,ERP,4.0
+2026-12-18,accountant,Problem Solving,4.0
+2026-12-18,accountant,Project Management,4.0
+2026-12-18,accountant,Microsoft Office,2.0
+2026-12-18,accountant,SAP,2.0
+2026-12-18,accountant,Tax Preparation,2.0
+2026-12-18,accountant,Variance Analysis,2.0
