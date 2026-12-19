@@ -3,9 +3,9 @@
 import pandas as pd
 
 if __package__:
-    from .parser import normalize_skills
+    from .parser import extract_general_requirements, normalize_skills
 else:
-    from parser import normalize_skills
+    from parser import extract_general_requirements, normalize_skills
 
 
 MARKET_WEIGHT_COLUMNS = ["skill", "postings_count", "weight_pct"]
@@ -27,6 +27,7 @@ def compute_market_weights(
         if not isinstance(description, str):
             raise TypeError("Each job posting description must be a string")
         for skill in normalize_skills(description, synonym_map):
+            # Count a skill once per posting, regardless of repeated mentions.
             skill_counts[skill] = skill_counts.get(skill, 0) + 1
 
     if total_postings:
@@ -94,7 +95,7 @@ def calculate_readiness(
     total_postings = _infer_total_postings(market_weights_df)
     if market_weights_df.empty:
         return {
-            "readiness_score": 0.0,
+            "readiness_score": None,
             "matched_skills": [],
             "missing_skills": [],
             "total_postings_analyzed": total_postings,
@@ -120,12 +121,15 @@ def calculate_readiness(
         )
     rows.sort(key=lambda row: (-row["weight_pct"], row["skill"].casefold()))
 
+    # More frequently requested skills contribute more to the readiness score.
     total_weight = sum(row["weight_pct"] for row in rows)
     matched_weight = sum(
         row["weight_pct"] for row in rows if row["matched"]
     )
     readiness_score = (
-        matched_weight / total_weight * 100.0 if total_weight > 0 else 0.0
+        round(matched_weight / total_weight * 100.0, 1)
+        if total_weight > 0
+        else None
     )
     matched_skills = [
         {"skill": row["skill"], "weight_pct": row["weight_pct"]}
@@ -138,8 +142,54 @@ def calculate_readiness(
         if not row["matched"]
     ]
     return {
-        "readiness_score": round(float(readiness_score), 1),
+        "readiness_score": readiness_score,
         "matched_skills": matched_skills,
         "missing_skills": missing_skills,
         "total_postings_analyzed": total_postings,
     }
+
+
+def rank_postings_by_readiness(
+    job_postings: list[dict],
+    user_skills: set[str],
+    synonym_map: dict,
+    top_n: int = 5,
+) -> list[dict]:
+    """Rank postings by resume coverage of their individually recognized skills."""
+    ranked_postings = []
+    for index, posting in enumerate(job_postings):
+        # Rank each listing against its own skill set, not the combined market.
+        posting_weights = compute_market_weights([posting], synonym_map)
+        readiness = calculate_readiness(user_skills, posting_weights)
+        score = readiness["readiness_score"]
+        if score is None:
+            continue
+
+        ranked_postings.append(
+            {
+                "title": posting.get("title", "Untitled posting"),
+                "organization": posting.get("organization", ""),
+                "location": posting.get("location", ""),
+                "source": posting.get("source", ""),
+                "readiness_score": score,
+                "matched_skills": [
+                    item["skill"] for item in readiness["matched_skills"]
+                ],
+                "general_requirements": extract_general_requirements(
+                    posting.get("description", "")
+                ),
+                "_index": index,
+            }
+        )
+
+    ranked_postings.sort(
+        key=lambda posting: (
+            -posting["readiness_score"],
+            posting["title"].casefold(),
+            posting["organization"].casefold(),
+            posting["_index"],
+        )
+    )
+    for posting in ranked_postings:
+        del posting["_index"]
+    return ranked_postings[:max(0, top_n)]

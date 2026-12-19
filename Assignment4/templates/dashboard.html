@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Market Skills Analyzer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% if results_loaded %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% endif %}
+</head>
+<body>
+  <main class="page-shell">
+    <!-- Header and input form -->
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">Career planning dashboard</p>
+        <h1>Job Market Skills Analyzer</h1>
+        <p class="subtitle">Compare your resume with skills and experience/certification requirements in current listings.</p>
+      </div>
+      <form method="post" class="demo-form">
+        <input type="hidden" name="action" value="demo">
+        <button class="button button-secondary" type="submit">Load Demo Snapshot</button>
+      </form>
+    </header>
+
+    <section class="panel input-panel">
+      <h2>Analyze a job opportunity</h2>
+      <form method="post" enctype="multipart/form-data" class="input-grid">
+        <input type="hidden" name="action" value="analyze">
+        <label for="job_title">
+          Target Job Title
+          <input id="job_title" name="job_title" type="text" required
+                 value="{{ job_title or '' }}" placeholder="e.g. Data Analyst">
+        </label>
+        <label for="location">
+          Location Filter
+          <input id="location" name="location" type="text"
+                 value="{{ location or 'Honolulu, HI' }}" placeholder="Honolulu, HI">
+        </label>
+        <label for="resume" class="file-field">
+          Resume File Upload
+          <input id="resume" name="resume" type="file"
+                 accept=".pdf,.docx,.txt" required>
+          <span class="field-help">PDF, DOCX, or TXT · 5 MB maximum</span>
+        </label>
+        <div class="form-actions">
+          <button class="button button-primary" type="submit">Analyze Market Readiness</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Flash messages and source notices -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="alerts" aria-live="polite" aria-label="Status messages">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+    {% if source_notice %}
+      <section class="alert alert-info source-notice" role="status">
+        {{ source_notice }}
+      </section>
+    {% endif %}
+
+    {% if results_loaded %}
+      <!-- Results summary -->
+      <section class="summary-bar" aria-label="Analysis summary">
+        <div><span>Target role</span><strong>{{ job_title }}</strong></div>
+        <div><span>Industry library</span><strong>{{ industry }}</strong></div>
+        <div><span>Postings analyzed</span><strong>{{ job_count }}</strong></div>
+        <div><span>Snapshot date</span><strong>{{ snapshot_date }}</strong></div>
+      </section>
+
+      <section class="dashboard-grid">
+        <!-- Panel 1: readiness score -->
+        <article class="panel score-card">
+          <p class="eyebrow">Resume-to-market match</p>
+          <h2>Readiness Score</h2>
+          <!-- The score ring reflects skill coverage; extracted requirements are informational. -->
+          {% if readiness_score is none %}
+            <div class="progress-ring progress-ring-unavailable" role="img"
+                 aria-label="Readiness score unavailable">
+              <span>N/A</span>
+            </div>
+            <p class="muted">Not enough data to calculate.</p>
+            <p class="muted">No recognized market skills were found in the collected postings.</p>
+          {% else %}
+            <div class="progress-ring" role="progressbar"
+                 aria-label="Readiness score"
+                 aria-valuemin="0" aria-valuemax="100"
+                 aria-valuenow="{{ "%.1f"|format(readiness_score) }}"
+                 style="--progress: {{ readiness_score }}%;">
+              <span>{{ "%.1f"|format(readiness_score) }}%</span>
+            </div>
+            <p class="muted">Weighted coverage of the skills found in these job postings.</p>
+          {% endif %}
+          <div class="skill-count">
+            <strong>{{ matched_skill_count }} / {{ total_skill_count }}</strong>
+            <span>market skills matched</span>
+          </div>
+          {% if demo %}
+            <p class="demo-caption">Demo profile skills are used for this offline sample.</p>
+          {% endif %}
+        </article>
+
+        <!-- Panel 2: market skill frequency chart -->
+        <article class="panel chart-card">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Current postings</p>
+              <h2>Skill Gaps</h2>
+            </div>
+            <span class="legend-note"><i class="legend-dot matched-dot"></i>In resume
+              <i class="legend-dot missing-dot"></i>Missing</span>
+          </div>
+          {% if bar_chart_data.labels %}
+            <div class="chart-container">
+              <canvas id="skill-gap-chart" role="img"
+                      aria-label="Horizontal bar chart of market skill frequency"></canvas>
+            </div>
+          {% else %}
+            <p class="empty-state">No recognized market skills are available to chart.</p>
+          {% endif %}
+        </article>
+
+        <!-- Panel 3: historical skill demand chart -->
+        <article class="panel chart-card history-card">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Saved snapshots</p>
+              <h2>Historical Demand</h2>
+            </div>
+          </div>
+          {% if history_chart_data.labels and history_chart_data.datasets %}
+            <div class="chart-container history-chart">
+              <canvas id="historical-demand-chart" role="img"
+                      aria-label="Line chart of historical skill demand"></canvas>
+            </div>
+          {% else %}
+            <p class="empty-state">No saved trend data is available for this job title yet.</p>
+          {% endif %}
+        </article>
+
+        <!-- Prioritized missing skills and export action -->
+        <article class="panel gaps-card">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Recommended next steps</p>
+              <h2>Missing Skills</h2>
+            </div>
+            {% if run_id %}
+              <a class="button button-secondary export-button"
+                 href="{{ url_for('export_report', run_id=run_id) }}">
+                Download Full Gap Report (.CSV)
+              </a>
+            {% endif %}
+          </div>
+          {% if total_skill_count == 0 %}
+            <p class="empty-state">Not enough market data to prioritize missing skills.</p>
+          {% elif missing_skills %}
+            <ol class="missing-list">
+              {% for item in missing_skills[:10] %}
+                <li>
+                  <span>{{ item.skill }}</span>
+                  <strong>{{ "%.1f"|format(item.weight_pct) }}%</strong>
+                </li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <p class="empty-state">No market skills are missing from your resume.</p>
+          {% endif %}
+        </article>
+      </section>
+
+      <section class="panel top-jobs-panel" aria-labelledby="top-jobs-heading">
+        <h2 id="top-jobs-heading">Top 5 Matching Job Postings</h2>
+        <p class="muted">
+          Ranked by resume coverage of recognized skills in each posting.
+        </p>
+        {% if top_jobs %}
+          <!-- Requirement text is shown for context, but ranking uses skills only. -->
+          <ol class="top-jobs">
+            {% for job in top_jobs %}
+              <li class="top-job">
+                <div class="top-job-heading">
+                  <div>
+                    <strong>{{ job.title }}</strong>
+                    {% if job.organization %}<span> · {{ job.organization }}</span>{% endif %}
+                  </div>
+                  <strong class="top-job-score">{{ "%.1f"|format(job.readiness_score) }}%</strong>
+                </div>
+                {% if job.location %}<p class="muted">{{ job.location }}</p>{% endif %}
+                <p class="top-job-skills">
+                  Matched skills: {{ job.matched_skills|join(", ") or "None" }}
+                </p>
+                <p class="top-job-requirements">
+                  General requirements:
+                  {{ job.general_requirements|join("; ") or "Not listed in posting text" }}
+                </p>
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <p class="empty-state">No postings had enough recognized skill data to calculate individual scores.</p>
+        {% endif %}
+      </section>
+
+      <!-- Chart.js initialization uses JSON-safe values prepared by app.py -->
+      <script>
+        const skillGapData = {{ bar_chart_data|tojson }};
+        const historyData = {{ history_chart_data|tojson }};
+
+        if (skillGapData.labels.length) {
+          new Chart(document.getElementById("skill-gap-chart"), {
+            type: "bar",
+            data: {
+              labels: skillGapData.labels,
+              datasets: [{
+                label: "Posting frequency (%)",
+                data: skillGapData.values,
+                backgroundColor: skillGapData.colors,
+                borderRadius: 5
+              }]
+            },
+            options: {
+              indexAxis: "y",
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { beginAtZero: true, max: 100, title: { display: true, text: "Postings (%)" } }
+              }
+            }
+          });
+        }
+
+        if (historyData.labels.length && historyData.datasets.length) {
+          new Chart(document.getElementById("historical-demand-chart"), {
+            type: "line",
+            data: historyData,
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { intersect: false, mode: "index" },
+              scales: {
+                y: { beginAtZero: true, max: 100, title: { display: true, text: "Postings (%)" } },
+                x: { title: { display: true, text: "Snapshot date" } }
+              }
+            }
+          });
+        }
+      </script>
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -99,6 +99,8 @@ def save_snapshot(
     keep_existing = (existing_snapshots["job_title"] != normalized_title) | (
         existing_snapshots["date"] != snapshot_date
     )
+    # A title has one snapshot per day; refresh today's rows without touching
+    # other titles or earlier dates.
     updated_snapshots = pd.concat(
         [existing_snapshots.loc[keep_existing], current_snapshot],
         ignore_index=True,
@@ -139,6 +141,7 @@ def get_historical_trends(
     )
     top_skills = latest_skills["skill"].drop_duplicates().head(top_n).tolist()
 
+    # Fill missing dates with zero so every trend series shares the same x-axis.
     series = {}
     for skill in top_skills:
         values_by_date = grouped.loc[grouped["skill"] == skill].set_index("date")[
